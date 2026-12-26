@@ -22,6 +22,7 @@ function clonarComOGancho(remoto, destino, ...opcoes) {
 
 function cloneDoPrePush() {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-pre-push-'));
+  process.on('exit', () => fs.rmSync(pasta, { recursive: true, force: true }));
   const remoto = path.join(pasta, 'remoto.git');
   const trabalho = path.join(pasta, 'trabalho');
   git(pasta, 'clone', '-q', '--bare', RAIZ, remoto);
