@@ -12,6 +12,7 @@ const horasAtras = horas => Math.floor((AGORA - horas * HORA) / 1000);
 
 function repositorio() {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-em-dia-'));
+  process.on('exit', () => fs.rmSync(pasta, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', ['-C', pasta, ...args], { encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } }).trim();
   git('init', '-q', '-b', 'main');
   const commitar = (arquivos, horas, assunto) => {
