@@ -64,7 +64,17 @@ function aLojaTambemPublicaNoCommitVerde(loja) {
   assert.match(publicar.if, /github\.ref == 'refs\/heads\/main'/, 'só da main');
   assert.strictEqual(loja.concurrency.group, 'publicar-na-loja', 'o cron e o Commit verde nunca rodam juntos');
   assert.strictEqual(String(loja.concurrency['cancel-in-progress']), 'false', 'e um envio em andamento não é cancelado');
-  assert.ok(!jobsDe(loja).some(job => job.environment), 'o job da loja segue sem Environment: os segredos CWS_* são do repositório e nenhum segredo novo foi criado');
+}
+
+function asChavesDaLojaSoSaemDoEnvironmentNaMain(loja) {
+  const { publicar, 'decidir-na-pr': naPr } = loja.jobs;
+  assert.strictEqual(publicar.environment, 'publicacao', 'as chaves CWS_* vêm do Environment publicacao (restrito à main)');
+  assert.match(publicar.if, /&& github\.ref == 'refs\/heads\/main' &&/, 'nem o só decidir roda fora da main');
+  assert.ok(!naPr.environment && !/secrets\b|CWS_(?!SO_DECIDIR)/.test(JSON.stringify(naPr)), 'o job de PR não recebe chave da loja');
+  assert.strictEqual(String(passosDe(naPr).at(-1).env.CWS_SO_DECIDIR), '1', 'e só decide');
+  const pasta = path.join(__dirname, '..', '..', '.github', 'workflows');
+  const leemChaves = fs.readdirSync(pasta).filter(arquivo => /secrets(\.|\[')CWS_|secrets: *inherit/.test(fs.readFileSync(path.join(pasta, arquivo), 'utf8')));
+  assert.deepStrictEqual(leemChaves, ['publicar-na-loja.yml'], 'nenhum outro workflow lê as chaves da loja');
 }
 
 function oCheckRodaDepoisDeCadaPublicacao(emDia) {
@@ -123,6 +133,7 @@ wranglerDaTravaSemSegredo(relato);
 artefatosDeRetencaoCurta(ankiweb);
 checkDiarioDepoisDoEnvio(ankiweb);
 aLojaTambemPublicaNoCommitVerde(lerWorkflow('publicar-na-loja'));
+asChavesDaLojaSoSaemDoEnvironmentNaMain(lerWorkflow('publicar-na-loja'));
 oCheckRodaDepoisDeCadaPublicacao(lerWorkflow('publicacao-em-dia'));
 oCommitVerdeNaoLeOCheckNemOEnvioDaLoja();
 console.log('workflows-de-publicacao: ok');
