@@ -16,7 +16,7 @@ const SHA_ENVIADO = 'a'.repeat(40);
 const VERDE = { ok: true, mensagem: 'bbbbbbb é um commit verde (verde/2026-12-02-bbbbbbb)' };
 const VERMELHO = { ok: false, mensagem: 'commit sem registro de verde: bbbbbbb não tem tag verde/*' };
 const CORPO_REAL_DA_LOJA = { publishedItemRevisionStatus: { state: 'PUBLISHED', distributionChannels: [{ crxVersion: '5.0.1' }] } };
-const SO_DECIDIR_NA_PR = { ...ENV, CWS_SO_DECIDIR: '1', GITHUB_EVENT_NAME: 'pull_request' };
+const SO_DECIDIR_NA_PR = { CWS_SO_DECIDIR: '1', GITHUB_EVENT_NAME: 'pull_request' };
 
 assert.strictEqual(compararVersoes('5.0.10', '5.0.9') > 0, true, 'compara número a número, não texto');
 assert.strictEqual(compararVersoes('5.0', '5.0.0'), 0);
@@ -187,13 +187,14 @@ const CASOS = {
     assert.strictEqual((await rodar(m)).versao, '5.0.5', 'a loja já recebeu 5.0.4 numa submissão: a versão nova passa dela');
   },
   async soDecidirNaPrPedeAPontaDaMain() {
-    const m = mundo({ tagsDoRepo: [], loja: lojaFalsa({ corpoDoEstado: CORPO_REAL_DA_LOJA }) });
+    const m = mundo({ tagsDoRepo: [], loja: lojaFalsa({ submetida: 'PENDING_REVIEW' }) });
     const r = await rodar(m, SO_DECIDIR_NA_PR);
     assert(r.soDecidir && !r.publicou);
     assert.deepStrictEqual(m.feito.refs, ['origin/main'], 'na PR, a decisão lê a ponta da main, não o commit da PR');
     assert(/Avaliado: origin\/main em bbbbbbb\. Decisão: publicaria a versão 5\.0\.2/.test(r.motivo), r.motivo);
     assert(!/Se a ponta fosse/.test(r.motivo), 'nenhuma decisão hipotética');
-    assert.deepStrictEqual(m.loja.chamadas, ['POST /token', 'GET /v2/item:fetchStatus'], 'só decidir só lê o estado da loja');
+    assert(/A loja não foi consultada/.test(r.motivo), r.motivo);
+    assert.deepStrictEqual(m.loja.chamadas, [], 'sem as chaves, nenhuma chamada à loja');
     assert.deepStrictEqual([m.feito.empacotado, m.feito.releases], [[], []], 'nem pacote, nem tag, nem release');
   },
   async foraDaPrAvaliaOProprioCommit() {
@@ -228,6 +229,9 @@ const CASOS = {
     const r = await rodar(m, { ...ENV, CWS_SO_DECIDIR: '1' });
     assert(/Decisão: já há uma versão em revisão/.test(r.motivo), r.motivo);
     assert(!mexeuNaLoja(m.loja));
+  },
+  async pullRequestSemSoDecidirExigeAsChaves() {
+    await assert.rejects(rodar(mundo(), { GITHUB_EVENT_NAME: 'pull_request' }), /faltam segredos/);
   },
   async soDecidirSemSegredoFalhaComoSempre() {
     await assert.rejects(rodar(mundo(), { CWS_SO_DECIDIR: '1' }), /faltam segredos/);

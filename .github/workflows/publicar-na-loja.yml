@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       so_decidir:
-        description: Só decidir (lê o estado da loja e escreve no resumo o que faria; sem upload, publish, tag nem release)
+        description: Só decidir (lê o estado da loja e escreve no resumo o que faria; sem upload, publish, tag nem release; só na main)
         type: boolean
         default: false
   pull_request:
@@ -30,7 +30,8 @@ concurrency:
 jobs:
   publicar:
     name: Publicar na Chrome Web Store
-    if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || inputs.so_decidir) && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
+    environment: publicacao
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     permissions:
       contents: write
     runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '"ubuntu-24.04"') }}
@@ -72,8 +73,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CWS_SO_DECIDIR: '1'
           GITHUB_REPOSITORY: ${{ github.repository }}
-          CWS_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
-          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
-          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
-          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
-          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}

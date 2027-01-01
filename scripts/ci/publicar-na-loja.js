@@ -14,7 +14,9 @@ const RAIZ = path.resolve(__dirname, '..', '..');
 
 const PONTA_DA_MAIN = 'origin/main';
 
-const refAvaliada = env => (env.CWS_SO_DECIDIR === '1' && env.GITHUB_EVENT_NAME === 'pull_request' ? PONTA_DA_MAIN : 'HEAD');
+const decidindoNaPr = env => env.CWS_SO_DECIDIR === '1' && env.GITHUB_EVENT_NAME === 'pull_request';
+
+const refAvaliada = env => (decidindoNaPr(env) ? PONTA_DA_MAIN : 'HEAD');
 
 function lerGit({ raiz = RAIZ, ref = 'HEAD' } = {}) {
   const git = (...args) => execFileSync('git', ['-C', raiz, ...args], { encoding: 'utf8' }).trim();
@@ -51,8 +53,18 @@ async function enviarEPublicar({ loja, versao, sha, ultima, ambiente }) {
   return estado;
 }
 
-function resultadoDoSoDecidir({ decisao, versao, ref, headSha }) {
-  const texto = decisao.publicar ? `publicaria a versão ${versao} (${decisao.motivo})` : decisao.motivo;
+const SEM_LOJA = 'A loja não foi consultada (as chaves só existem na main): versão em revisão não conferida, e a versão sai só do manifest e das tags';
+
+function lojaDaExecucao({ env, ambiente }) {
+  if (decidindoNaPr(env)) return null;
+  const faltam = segredosQueFaltam(env);
+  if (faltam.length) throw new Error(`faltam segredos do Environment publicacao para publicar na loja: ${faltam.join(', ')} (como obtê-los: docs/loja/publicacao.md)`);
+  return ambiente.loja ?? criarCliente({ env });
+}
+
+function resultadoDoSoDecidir({ decisao, versao, ref, headSha, loja }) {
+  const proposta = decisao.publicar ? `publicaria a versão ${versao} (${decisao.motivo})` : decisao.motivo;
+  const texto = loja ? proposta : `${proposta}. ${SEM_LOJA}`;
   return {
     publicou: false,
     soDecidir: true,
@@ -61,17 +73,15 @@ function resultadoDoSoDecidir({ decisao, versao, ref, headSha }) {
 }
 
 async function executar({ env, ambiente }) {
-  const faltam = segredosQueFaltam(env);
-  if (faltam.length) throw new Error(`faltam segredos do repositório para publicar na loja: ${faltam.join(', ')} (como obtê-los: docs/loja/publicacao.md)`);
-  const loja = ambiente.loja ?? criarCliente({ env });
+  const loja = lojaDaExecucao({ env, ambiente });
   const ref = refAvaliada(env);
   const { headSha, verde, tags } = ambiente.lerGit({ ref });
   const ultima = ultimaEnviada(tags);
-  const estadoDaLoja = await loja.estado();
+  const estadoDaLoja = loja ? await loja.estado() : {};
   const situacao = { headSha, verde, ultima, emRevisao: estadoDaLoja.emRevisao };
   const decisao = decidir(situacao);
   const versao = proximaVersao([ambiente.manifesto().version, ultima?.versao, estadoDaLoja.versaoPublicada, estadoDaLoja.versaoSubmetida]);
-  if (env.CWS_SO_DECIDIR === '1') return resultadoDoSoDecidir({ decisao, versao, ref, headSha });
+  if (env.CWS_SO_DECIDIR === '1') return resultadoDoSoDecidir({ decisao, versao, ref, headSha, loja });
   if (!decisao.publicar) return { publicou: false, motivo: decisao.motivo };
   const estado = await enviarEPublicar({ loja, versao, sha: headSha, ultima, ambiente });
   return { publicou: true, versao, motivo: `a versão ${versao} foi enviada à loja (${estado}) a partir de ${headSha.slice(0, 7)}` };
