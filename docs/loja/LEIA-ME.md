@@ -27,4 +27,4 @@ O gerador (`e2e/loja/gerar-imagens.spec.js`) abre a extensão desempacotada no C
 
 As respostas da aba Práticas de privacidade estão em [praticas-de-privacidade.md](praticas-de-privacidade.md); as justificativas de permissão, em [permissoes.md](permissoes.md).
 
-A publicação diária do pacote (as regras, os segredos e como obtê-los) está em [publicacao.md](publicacao.md).
+A publicação diária do pacote (as regras, as chaves e como obtê-los) está em [publicacao.md](publicacao.md).

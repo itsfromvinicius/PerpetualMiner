@@ -19,11 +19,13 @@ Quando publica:
 
 ## Só decidir
 
-Com a entrada `so_decidir` do workflow (Run workflow › marcar "Só decidir"), ou com `CWS_SO_DECIDIR=1` no script, ele lê de verdade o estado da loja, calcula a decisão e a versão e escreve no resumo da execução o que faria, sem upload, publish, tag nem release. A linha diz qual commit foi avaliado. Numa PR de mesmo repositório que mexe no workflow ou nos scripts dele, o workflow roda sozinho nesse modo, num job só de leitura (`contents: read`), e avalia a ponta de `origin/main` (o SHA, as tags `verde/*` e a última `extensao/v*` que ela alcança), não o merge commit da PR: a decisão é a que a `main` teria agora. Fora da PR, avalia o commit do checkout; o modo só decidir é o único que roda fora da `main`.
+Com a entrada `so_decidir` do workflow (Run workflow › marcar "Só decidir", só na `main`), ou com `CWS_SO_DECIDIR=1` no script, ele lê de verdade o estado da loja, calcula a decisão e a versão e escreve no resumo da execução o que faria, sem upload, publish, tag nem release. A linha diz qual commit foi avaliado.
 
-## Segredos do repositório
+Numa PR de mesmo repositório que mexe no workflow ou nos scripts dele, o workflow roda sozinho nesse modo, num job só de leitura (`contents: read`) e **sem as chaves**: avalia a ponta de `origin/main` (o SHA, as tags `verde/*` e a última `extensao/v*` que ela alcança), não o merge commit da PR. Como não consulta a loja, o resumo diz isso: versão em revisão não é conferida, e o número sai só do `manifest.json` e das tags.
 
-Settings › Secrets and variables › Actions. O workflow falha logo no começo, dizendo quais faltam, se algum não existir. Os nomes:
+## Chaves da loja
+
+Ficam no Environment `publicacao` (Settings › Environments › publicacao › Environment secrets), que só a `main` pode usar: um workflow alterado num ramo não as lê. Não as guarde nos segredos comuns do repositório. O workflow falha logo no começo, dizendo quais faltam, se algum não existir. Os nomes:
 
 | Segredo | O que é |
 |---|---|
@@ -52,7 +54,7 @@ Settings › Secrets and variables › Actions. O workflow falha logo no começo
    ```
 
    O campo `refresh_token` da resposta é o `CWS_REFRESH_TOKEN`. O `code` vale poucos minutos e uma vez só.
-6. **Guardar.** `gh secret set CWS_EXTENSION_ID` (e os outros quatro), colando o valor quando o comando pedir. Não ponha nenhum deles em arquivo do repositório.
+6. **Guardar.** `gh secret set CWS_EXTENSION_ID --env publicacao` (e os outros quatro), colando o valor quando o comando pedir. Não ponha nenhum deles em arquivo do repositório.
 7. **Conferir.** Rode o workflow na mão com "Só decidir" marcado: o resumo diz o que ele faria, sem enviar nada. Sem marcar, e com a `main` verde e mudada, essa execução já publica.
 
 Depois de cada execução deste workflow (e dos do AnkiWeb e do servidor de relatos), o check `Publicação em dia` roda de novo: abre, atualiza ou fecha a issue `Publicação atrasada` (`docs/publicacao.md`).
