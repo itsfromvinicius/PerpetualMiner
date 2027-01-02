@@ -41,9 +41,7 @@ When the same correction comes up twice, enforce it at the highest level that wo
 
 ## Agent skills
 
-The engineering skills (`/implement`, `/tdd`, `/code-review`, `/to-spec`, `/to-tickets`, `/triage`, `/wayfinder`, …) live in `.claude/skills/`, so they also run in Claude Code on the web.
-
-`/verify-perpetualminer` (canonical copy in `.agents/skills/verify-perpetualminer/`, symlinked from `.claude/skills/`) drives the extension through the e2e harness and keeps the feature map in `features/`.
+The engineering skills (`/implement`, `/tdd`, `/code-review`, `/to-spec`, `/to-tickets`, `/triage`, `/wayfinder`, …) live in `.claude/skills/`, so they also run in Claude Code on the web. Before reviewing, merging, writing an ADR or updating skills, read `docs/agents/skills.md`: it overrides them.
 
 ### Issue tracker
 
