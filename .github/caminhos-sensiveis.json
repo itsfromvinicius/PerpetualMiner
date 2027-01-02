@@ -40,6 +40,8 @@
   "painel/painel-chave.js",
   "painel/painel-ia.js",
   "painel/painel-ia-chatgpt.js",
+  "painel/painel.js",
+  "background.js",
   "complemento/login_do_chatgpt.py",
   "complemento/chatgpt_oficial.py",
   "complemento/rotas_do_chatgpt.py",
@@ -74,6 +76,9 @@
   "complemento/modelo_dos_cartoes.py",
   "complemento/rotas_do_modelo.py",
   "complemento/configuracao.py",
+  "complemento/modelos_da_ia.json",
+  "complemento/rotas_do_envio.py",
+  "complemento/montagem_da_conexao.py",
   "docs/seguranca/",
   "relato/contrato/",
   "lib/sincronizacao.js",
@@ -105,5 +110,9 @@
   "complemento/passagem.py",
   "complemento/passagem_das_copias.py",
   "complemento/nota_a_gravar.py",
-  "complemento/diagnostico.py"
+  "complemento/diagnostico.py",
+  "painel/painel-frases-acoes.js",
+  "complemento/fila_do_envio.py",
+  "complemento/cartoes_do_anki.py",
+  "complemento/no_anki.py"
 ]
